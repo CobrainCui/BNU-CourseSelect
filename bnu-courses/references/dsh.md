@@ -1,0 +1,1 @@
+- Windows dsh 优先在本人的私有工作区根目录执行 & "$HOME\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" -B -E -s -X utf8 "技能目录\scripts\start.py" ，这就是 RUN，自动检测宿主，无需 start.ps1。首次解析 PDF 或 Excel 会按需下载依赖到当前工作区 .bnu-dsh-runtime，保留目录以便复用，勿提交或分享。若宿主拦截依赖下载，只请求本次下载所需权限，不调整安全设置。

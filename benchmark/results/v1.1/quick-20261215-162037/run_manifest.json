@@ -1,0 +1,42 @@
+{
+  "benchmark_version": "v1.1",
+  "runner_version": "1.1.0",
+  "run_id": "quick-20261215-162037",
+  "created_at": "2026-12-15T16:20:37",
+  "mode": "quick",
+  "conditions": [
+    "new_skill"
+  ],
+  "public_task_ids": [
+    "T13",
+    "T19"
+  ],
+  "holdout_task_count": 0,
+  "include_holdout": false,
+  "expected_trials_by_condition": {
+    "new_skill": 2
+  },
+  "budgets": {
+    "timeout_sec": 240,
+    "max_turns_per_step": 18,
+    "permission_mode_in_sandbox": "bypassPermissions",
+    "disallowed_headless_tools": [
+      "WebFetch",
+      "WebSearch",
+      "ComputerUse"
+    ]
+  },
+  "judge": {
+    "enabled": false,
+    "engine": "disabled"
+  },
+  "workbuddy_model": "",
+  "hashes": {
+    "skill_dir": "[local path omitted]",
+    "skill_sha256": "b565ccdce5c5d2ca64f9b2c85bcb59e0bbd9e227ff576e1a8973d874240f236e",
+    "old_skill_sha256": "",
+    "public_tasks_sha256": "76c519b172be32a200dcb65cedfae70c9b282a802dddec92cb08f9fcc1305d44",
+    "grader_bundle_sha256": "b0df70fd419bfa1e1614ec05fd618e66ead7a898df5d2662e3bfc7e0450c5ba7"
+  },
+  "sandbox_boundary_note": "Windows 沙箱采用独立目录+独立 _tmp+工具黑名单+路径审计层，非容器/OS 级断网硬隔离。"
+}

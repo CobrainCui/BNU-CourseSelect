@@ -1,0 +1,17 @@
+.testdeps/
+__pycache__/
+.local-tests/
+*.whl
+/归档/
+/本人实测/
+
+.env
+.env.*
+*.pem
+*.key
+*.zip
+/benchmark/results/**/all_records.json
+/benchmark/results/**/codex_feedback.json
+/benchmark/results/**/report.html
+/benchmark/results/**/report.md
+/benchmark/results/**/_live_stream.jsonl
