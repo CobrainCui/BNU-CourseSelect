@@ -1,0 +1,3 @@
+# Benchmark manifests hash the exact file bytes; do not rewrite line endings.
+bnu-courses/** -text
+benchmark/** -text
