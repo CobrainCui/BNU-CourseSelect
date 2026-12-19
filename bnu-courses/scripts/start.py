@@ -129,11 +129,14 @@ def main(argv):
         grp=p.add_mutually_exclusive_group(required=True)
         grp.add_argument('--history');grp.add_argument('--assume-through',type=int)
         p.add_argument('--semester',type=int);p.add_argument('--max-credits',type=float);p.add_argument('--old')
-        for k in ('blocked','soft','dislike','avoid-tags','prefer','reach','backup','exclude','lock'):
+        for k in ('blocked','soft','dislike','avoid-tags','prefer','reach','backup','exclude','lock','unlock','unblock'):
             p.add_argument('--'+k,action='append',default=[])
         opts=vars(p.parse_args(args))
         for k in ('pdf','catalog','out','history','old'):
-            if opts.get(k):opts[k]=Path(opts[k]).resolve()
+            if opts.get(k) is not None:
+                if k=='old' and not str(opts[k]).strip():raise ValueError('缺少 --old 参数')
+                opts[k]=Path(opts[k]).resolve()
+        if opts.get('old') and not opts['old'].is_file():raise FileNotFoundError(opts['old'])
         features=[]
         if opts['pdf'].suffix.lower()=='.pdf':features.append('pdf')
         if opts['catalog'].suffix.lower()=='.xlsx' or (opts.get('history') and opts['history'].suffix.lower()=='.xlsx'):features.append('xlsx')
@@ -141,7 +144,32 @@ def main(argv):
         execute('draft',opts,lambda:load_deps(host,features))
         return 0
     if cmd not in ['plan','extract','import']:raise ValueError('command')
-    args=[Path(v).resolve() for v in args]
+    old_arg=None
+    pos=[]
+    i=0
+    while i<len(args):
+        v=args[i]
+        if cmd=='plan' and (v=='--old' or v.startswith('--old=')):
+            if old_arg is not None:raise ValueError('重复 --old 参数')
+            if v=='--old':
+                if i+1>=len(args) or not args[i+1].strip() or args[i+1].startswith('-'):raise ValueError('缺少 --old 参数')
+                old_arg=args[i+1];i+=2
+            else:
+                val=v.split('=',1)[1]
+                if not val.strip():raise ValueError('缺少 --old 参数')
+                old_arg=val;i+=1
+            continue
+        if v.startswith('-'):raise ValueError('未知参数: '+v)
+        pos.append(v);i+=1
+    if cmd=='plan':
+        if old_arg is not None:
+            if len(pos)!=5:raise ValueError('plan 需要 5 个位置参数（与可选 --old）')
+            pos.append(old_arg)
+        elif len(pos) not in (5,6):raise ValueError('plan 需要 5 或 6 个参数')
+    elif cmd=='extract' and len(pos) not in (2,3):raise ValueError('extract 需要 2 或 3 个参数')
+    elif cmd=='import' and len(pos)!=2:raise ValueError('import 需要 2 个参数')
+    args=[Path(v).resolve() for v in pos]
+    if cmd=='plan' and len(args)==6 and not args[5].is_file():raise FileNotFoundError(args[5])
     features=[]
     if cmd in ['plan','extract'] and args[0].suffix.lower()=='.pdf':features.append('pdf')
     if any(v.suffix.lower()=='.xlsx' for v in args):features.append('xlsx')

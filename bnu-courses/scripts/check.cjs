@@ -6,11 +6,11 @@ const {performance}=require('node:perf_hooks')
 const base=path.join(require('node:os').homedir(),'.bnu-courses')
 const id=new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,8)
 const [mode='offline',input,...extra]=process.argv.slice(2)
-if(!['offline','verify','replay','auto','vpn','direct'].includes(mode) ||
+if(!['offline','verify','replay','auto','direct'].includes(mode) ||
    extra.length || (['verify','replay'].includes(mode))!==Boolean(input)) process.exit(1)
 const reportFile=path.join(base,'reports',id+'.json')
 const start=performance.now()
-const report={version:'0.5.10',id,mode,platform:process.platform,node:process.versions.node,
+const report={version:'0.6.13',id,mode,platform:process.platform,node:process.versions.node,
   status:'running',events:[]}
 fs.mkdirSync(path.dirname(reportFile),{recursive:true,mode:0o700})
 function stage(name){
@@ -28,7 +28,8 @@ function verify(d){
     keys.add(c.code)
     if(c.syllabus_url)links++
     const groups=Object.values(c.classes)
-    if(!groups.length)missing++
+    if(c.details_partial!==undefined && (c.details_partial!==true || !groups.length))throw Error()
+    if(!groups.length || c.details_partial===true)missing++
     for(const g of groups){
       if(!Array.isArray(g.meetings)||!g.meetings.length)throw Error()
       classes++
@@ -41,6 +42,7 @@ function verify(d){
   const state=d.result?.status
   if(state!==undefined && !['catalog_only','partial','running','full'].includes(state))throw Error()
   if(state==='catalog_only' && classes>0)throw Error()
+  if(state==='full' && missing)throw Error()
   const status=state==='catalog_only'||state==='running'?state:
     missing||state==='partial'?'partial':'full'
   report.coverage=status==='full'?'all_listed_courses_have_rows':status
@@ -120,7 +122,8 @@ async function run(){
   stage('done')
   if(mode==='offline'){
     const {courses,classes}=report.counts
-    const message='模拟自测通过：共 '+courses+' 门课、'+classes+' 个教学班，未读取真实选课数据。'
+    const secs=((performance.now()-start)/1000).toFixed(1)
+    const message='离线合成模拟自测通过（编号 '+id+'，阶段 已完成，用时 '+secs+'秒）：共 '+courses+' 门课、'+classes+' 个教学班、缺口 '+report.counts.missing+'，未读取真实选课数据。'
     console.log(JSON.stringify({id,status:report.status,counts:report.counts,message}))
   }else console.log(JSON.stringify({id,status:report.status,coverage:report.coverage,counts:report.counts,result:report.result}))
 }

@@ -102,8 +102,13 @@ def get(row,*keys):
 
 def workbook(file):
     courses={}; sheets={}; warnings=[]; syllabi={}; idmap={}
+    sheet_gaps=set()
     for title,table in rows(file):
         sheets[title]=len(table)
+        hdr_keys=set(table[0]) if table else set()
+        col_weeks=bool(hdr_keys & {'week_list','weeks','上课周次'})
+        col_day=bool(hdr_keys & {'day_of_week','星期'})
+        col_periods=bool(hdr_keys & {'period_list','periods','节次'})
         for r in table:
             code=get(r,'course_code','课程代码','课程编号')
             if not code:continue
@@ -134,14 +139,24 @@ def workbook(file):
                 weeks=get(r,'week_list','weeks','上课周次'),weekday=get(r,'day_of_week','星期'),
                 periods=get(r,'period_list','periods','节次'))
             if m not in g['meetings']:g['meetings'].append(m)
+            if col_weeks and not m['weeks']:sheet_gaps.add((k,'weeks'))
+            unsched=any(tag in m['time'] for tag in ('不排时间',)) or '自学' in (m['form']+m['time'])
+            if not unsched:
+                if col_day and not m['weekday']:sheet_gaps.add((k,'weekday'))
+                if col_periods and not m['periods']:sheet_gaps.add((k,'periods'))
     require(courses,'未识别课程表列名')
     for c in courses.values():
         if c['code'] in syllabi:c['syllabus']=syllabi[c['code']]
         for k in ['credit','syllabus']:
             if not c.get(k):warnings.append([c['code'],k])
         for g in c['classes'].values():
+            if not g['meetings']:
+                warnings.append([g['code'],'time'])
+                continue
             for k in ['teacher','time']:
                 if any(not m[k] for m in g['meetings']):warnings.append([g['code'],k])
+    for code,field in sorted(sheet_gaps):
+        if [code,field] not in warnings:warnings.append([code,field])
     result=snapshot(list(courses.values()),'workbook')
     result.update(sheets=sheets,issues=warnings)
     return result

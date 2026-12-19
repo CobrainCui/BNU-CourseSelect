@@ -72,11 +72,14 @@ def audit(plan,profile,history):
     targets=profile['targets'];term=int(profile['semester'])
     notes=list(plan.get('issues',[]))+list(profile.get('uncertainties',[]))
     ledger={m:dict(target=None if v is None else float(v),done=0,taking=0,target_known=(v is not None)) for m,v in targets.items()}
+    warnings=[]
     if profile.get('draft') or any(not b['target_known'] for b in ledger.values()):
-        notes.append('草案未核定完整模块学分下限（targets 待核实），不作毕业总学分核算')
-    elif plan.get('total') is None or abs(sum(targets.values())-plan['total'])>.0001:notes.append('毕业总分与模块合计未闭合')
+        notes.append('草案未核定完整模块学分下限，不作毕业总学分核算')
+    elif plan.get('total') is None or abs(sum(targets.values())-plan['total'])>.0001:warnings.append('毕业总分与模块合计未闭合')
     for name,group in profile.get('subtotals',{}).items():
-        if sum(targets.get(m,0) for m in group['modules'])!=group['total']:notes.append(name+'小计矛盾')
+        values=[targets.get(m) for m in group['modules']]
+        if None in values or sum(values)!=group['total']:warnings.append(name+'小计矛盾或缺项')
+    notes.extend(warnings)
     seen=set();done=set();pending=set()
     for h in history:
         k=h['code'];r=rules.get(k)
@@ -107,10 +110,10 @@ def audit(plan,profile,history):
     if assumed:
         through=profile.get('assume_through')
         notes.append(f'假设第1–{through}学期基础必修已修（{len(assumed)}门，仅防重排，未核销真实学分）' if through else f'含{len(assumed)}门假设已修课程（仅防重排，未核销真实学分）')
-    return rules,ledger,done,pending,notes
+    return rules,ledger,done,pending,notes,warnings
 
 def run(plan,raw,history,cfg,previous=None):
-    rules,ledger,seen,pending,notes=audit(plan,cfg,history)
+    rules,ledger,seen,pending,notes,warnings=audit(plan,cfg,history)
     assumed=set(cfg.get('assumed',[]))-seen
     term=str(cfg['semester'])
     locked=set(cfg.get('lock',(previous or {}).get('locked',[]))); rejected=set(cfg.get('exclude',[]))
@@ -201,7 +204,9 @@ def run(plan,raw,history,cfg,previous=None):
     unresolved=sorted(required-{x['code'] for x in selected()})
     for code in unresolved:notes.append(code+' 必选未排入，检查全部班次、红线及缺失项')
     limit=cfg.get('max_credits',cfg.get('guide',[0,18 if cfg.get('draft') else 20])[-1])
-    if credits()>limit:notes.append('锁定或必修超过负荷上限')
+    if credits()>limit:
+        warnings.append('锁定或必修超过负荷上限')
+        notes.append(warnings[-1])
     prefer=cfg.get('prefer',[])
     dislike=cfg.get('dislike',[])
     def dislike_min(code):
@@ -253,8 +258,9 @@ def run(plan,raw,history,cfg,previous=None):
     if any(not x['slots'] for x in schedule):notes.append('虚拟或无固定时段需另核同步要求')
     if any('教师待核实' in x['teachers'] or x['limit']=='待核实' for x in schedule):notes.append('部分教师或名额待核实')
     if high and not cfg.get('rules_confirmed'):notes.append('培养规则尚未确认，当前为草案')
-    return dict(ledger=ledger,notes=notes,unresolved=unresolved,pending_history=sorted(pending),
+    return dict(ledger=ledger,notes=notes,audit_warnings=warnings,unresolved=unresolved,pending_history=sorted(pending),
       assumed=sorted(assumed),assumed_through=cfg.get('assume_through'),draft=bool(cfg.get('draft')),
+      rules_confirmed=bool(cfg.get('rules_confirmed')),
       selected=schedule,alternatives=possible,cross=cross,rejected=rejects,blocked=cfg.get('blocked',[]),
       guide=cfg.get('guide'),delta={'removed':sorted(prev-set(chosen)),'added':sorted(set(chosen)-prev)},
       credits=[low,high],term=raw.get('term'),semester=term,coverage=raw.get('counts'),locked=sorted(locked))

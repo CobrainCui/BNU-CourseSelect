@@ -1,6 +1,8 @@
 # BNU-CourseSelect
 
-北师大选课辅助 Skill 与端到端 Agent Benchmark。当前公开开发快照：Skill **0.5.10**；Benchmark **v1.1.1**。尚未完成全部验收，非正式稳定发布。
+北师大选课辅助 Skill 与端到端 Agent Benchmark。当前 Skill **0.6.13（Windows 直连内测）**，非学校官方工具，不支持 WebVPN，不代登或代选。[内测安装、变更与验证范围](RELEASE-0.6.13.md)。
+
+下方 Benchmark 数据为此前公开开发快照（Skill **0.5.10** / Benchmark **v1.1.1**）。0.6.13 的真机采集及排课实测不等于重跑该 Benchmark。
 
 ## 项目结构
 - [bnu-courses/SKILL.md](bnu-courses/SKILL.md)：Skill、授权边界、只读采集与本地课表规划；不代登、不代选、不写入教务系统。

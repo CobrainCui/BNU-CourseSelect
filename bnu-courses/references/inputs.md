@@ -2,6 +2,7 @@
 所有任务只在指定路径上运行。跨专业、年级按本人方案设定，不沿用别人的模块。课程号、班号用字符串，保留开头的零。
 
 - RUN import "文件.xlsx" "新目录" 支持 classes/courses 与 教学班详情/课程总表/教学大纲全文，或对应 CSV。未识别表头先按教学班逐行转录，不能凭空补齐。时间例 1-8周 一[3-4节]，多段拆多行，整班合并判冲突。
+- RUN plan "方案.pdf" "教学班.xlsx" "已修.csv" "规则与偏好.json" "新输出目录" [--old "旧结果/result.json"] 支持在末尾加 `--old`（或直接传位置参数）复用本地缓存。
 - RUN draft "方案.pdf" "教学班.xlsx" "新输出目录" (--history "已修.csv" | --assume-through N) [--semester M] [--blocked "1-18周 三[5-8节]"] [--soft ...] [--dislike 早八] [--max-credits 18] [--old "旧结果/result.json"]。缺规则 JSON 时一步生成草案骨架并输出 draft-profile.json/schedule.md/reply.md/result.json；--assume-through 仅排除第 1..N 学期明确标为定向数字的必修课，不计入真实已修且不核销毕业总分。
 - RUN extract "方案.pdf" "新目录" 可再传扫描坐标 JSON。无文字层先查看定位图。按页配置 {"4":{"header_top":0.08,"body_top":0.15,"body_end":0.92,"rows":36,"boundaries":[0.40,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8]}}。坐标为页面比例，示例不可照抄。200dpi 切片后本地逐片核对。非等高表须另按真实行界核对。手工校订副本格式 {"total":10,"records":[{"code":"ABC01","name":"样例","credit":2,"category":"专业必修课","module":"基础","page":1,"windows":{"2":{"type":"定向数字","value":"2"}}}],"issues":[]}。弹性打勾用 √。不要把周学时当学分。
 - 已修文件含 课程代码、课程名称、学分、学期、状态（已修/在修）。学期用从入学起算的序号。JSON 为对象数组，code/name/credit/semester/status，状态 done/taking。字段不清保留待核实。成绩、姓名、学号均不需要。

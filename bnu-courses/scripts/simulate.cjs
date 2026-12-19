@@ -73,7 +73,22 @@ async function simulate(browser,items,fault,progress){
             box.querySelector('.el-table__body-wrapper')?.remove()
             const t=table('el-table__body-wrapper')
             box.append(t.parentNode.parentNode)
-            for(const r of content.data.kclist)row(t,['',r.kcdm,r.kcmc,r.skbh])
+            const normal=()=>{for(const r of content.data.kclist)row(t,['',r.kcdm,r.kcmc,r.skbh])}
+            if(fault==='dialog_loading'||fault==='dialog_delayed'){
+              const loader=document.createElement('div');loader.className='el-loading-mask';loader.textContent='test loader';box.append(loader)
+              if(fault==='dialog_delayed')setTimeout(()=>{loader.remove();normal()},350)
+            }else if(fault==='dialog_placeholder')row(t,['placeholder'])
+            else if(fault==='dialog_disjoint')row(t,['',kcdm,kcmc,'synthetic-extra'])
+            else if(fault==='dialog_unstable'){
+              const volatile=row(t,['',kcdm,kcmc,'not-listed'])
+              const changing=setInterval(()=>{volatile.cells[3].textContent+='x'},25)
+              setTimeout(()=>clearInterval(changing),3100)
+            }else if(fault==='dialog_subset'){
+              const r=content.data.kclist[0];row(t,['',r.kcdm,r.kcmc,r.skbh])
+            }else if(fault==='dialog_extra'){
+              normal();row(t,['',kcdm,kcmc,'synthetic-extra'])
+            }else if(fault==='dialog_table_unrecognized')t.closest('.el-table__body-wrapper').remove()
+            else if(fault!=='dialog_empty')normal()
             if(fault==='pagination'&&i===1)box.insertAdjacentHTML('beforeend','<div class="el-pagination">2</div>')
             box.querySelector('span').textContent=kcmc
             box.hidden=false
@@ -98,6 +113,19 @@ async function simulate(browser,items,fault,progress){
     }
     try{
       const reason=await batch(p.mainFrame(),data,()=>true,n=>{done=n;if(n%25===0)progress(n)},{fixture})
+      if(fault?.startsWith('dialog_')){
+        assert.equal(calls,1)
+        const r=summary(data,undefined,reason).result
+        const diagnostic=fault.slice(7)
+        if(diagnostic==='delayed'){
+          assert.equal(r.status,'full');assert.equal(r.detail_diagnostics,undefined)
+        }else{
+          assert.equal(r.status,'partial');assert.equal(r.skipped.incomplete_dialog,1)
+          assert.deepEqual(r.detail_diagnostics,{[diagnostic]:1});assert.equal(r.details,0)
+          assert.equal(Boolean(data.courses[0].details_partial),['subset','extra'].includes(diagnostic))
+        }
+        return
+      }
       if(['button','mixed','none'].includes(fault)){
         const skipped=fault==='button'?1:fault==='mixed'?9:items.length
         assert.equal(reason,'unrecognized_button')
@@ -143,6 +171,10 @@ module.exports=async(browser,dir,stage)=>{
   for(const fault of ['stale','write','busy','button','pagination']){
     stage('test_'+fault)
     await simulate(browser,sample.slice(0,3),fault,()=>{})
+  }
+  for(const diagnostic of ['loading','empty','table_unrecognized','placeholder','unstable','disjoint','subset','extra','delayed']){
+    stage('dialog_'+diagnostic)
+    await simulate(browser,sample.slice(3,4),'dialog_'+diagnostic,()=>{})
   }
   await simulate(browser,sample.slice(0,12),'mixed',()=>{})
   await simulate(browser,sample.slice(0,3),'none',()=>{})
